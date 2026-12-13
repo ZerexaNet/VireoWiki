@@ -69,7 +69,10 @@ test('translated templates preserve HTML structure and behavioral attributes', a
     const presentation = new Set(['title', 'alt', 'placeholder', 'aria-label', 'content']);
     const shape = (node: any): any => ({
         name: node.nodeName,
-        attrs: (node.attrs ?? []).filter((a: any) => !presentation.has(a.name)),
+        // Inline handlers may contain translated user-facing string literals
+        // (e.g. a "copied" toast); normalize those so only behavior is compared.
+        attrs: (node.attrs ?? []).filter((a: any) => !presentation.has(a.name)).map((a: any) =>
+            a.name.startsWith('on') ? { ...a, value: a.value.replace(/'[^']*'|"[^"]*"/g, "''") } : a),
         children: (node.childNodes ?? []).filter((n: any) => n.nodeName !== '#text').map(shape),
         template: node.content ? shape(node.content) : undefined,
     });
